@@ -1,0 +1,229 @@
+/* ==========================================================================
+   Suorapuhe – oma edistyminen (js/peli.js): pelaajasiru, ilmoitukset,
+   lukemisen tila, avainkortti ja 30 päivän haaste.
+   Mitoitus rem/clamp – skaalautuu style.css:n html-fonttikoon mukana
+   myös 4K/8K-näytöillä.
+   ========================================================================== */
+.pl-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---------- pelaajasiru navigaatiossa ---------- */
+.pl-siru{display:inline-flex;align-items:center;gap:.45rem;order:2;flex-shrink:0;font-family:var(--ui,system-ui,sans-serif);
+  color:var(--paper);text-decoration:none;border:1px solid color-mix(in srgb,var(--paper) 18%,transparent);border-radius:999px;padding:.22rem .7rem .22rem .25rem;
+  font-size:var(--k1);font-weight:750;line-height:1.1;white-space:nowrap;transition:border-color .15s,background .15s}
+.pl-siru:hover,.pl-siru:focus-visible{border-color:var(--gold,#c4301a);background:rgba(196,48,26,.12);color:var(--paper);text-decoration:none}
+.pl-siru[aria-current="page"]{border-color:var(--gold,#c4301a)}
+.pl-siru-taso{display:inline-grid;place-items:center;width:1.65rem;height:1.65rem;border-radius:50%;background:var(--gold,#c4301a);color:var(--ink);font-weight:900;font-size:var(--k1)}
+.pl-siru-tiedot{display:inline-flex;flex-direction:column;gap:.22rem}
+.pl-siru-nimi{font-size:var(--k1);letter-spacing:0;text-transform:none;color:var(--on-ink-2)}
+.pl-siru-palkki{display:block;width:3.6rem;height:.28rem;border-radius:999px;background:var(--ink);overflow:hidden}
+.pl-siru-palkki i{display:block;height:100%;background:linear-gradient(90deg,#c4301a,#f19a84);border-radius:inherit}
+.pl-siru-putki{color:#ffd27a}
+.pl-siru-h30{color:var(--ink);background:#f19a84;border-radius:999px;padding:.18rem .45rem;font-size:var(--k1);font-weight:850}
+@media(max-width:1260px){.pl-siru{margin-left:.4rem}}
+@media(max-width:700px){.pl-siru-tiedot{display:none}.pl-siru{padding:.18rem .5rem .18rem .2rem;gap:.3rem}}
+@media(max-width:420px){.pl-siru-sana{display:none}.pl-siru-h30{padding:.15rem .35rem}.pl-siru{font-size:var(--k1)}.pl-siru-taso{width:1.45rem;height:1.45rem}}
+
+/* ---------- ilmoitukset ---------- */
+.pl-toastit{position:fixed;right:clamp(.75rem,2vw,2rem);bottom:clamp(.75rem,2vw,2rem);z-index:2100;display:flex;flex-direction:column;align-items:flex-end;gap:.5rem;pointer-events:none;max-width:min(26rem,calc(100vw - 1.5rem))}
+.pl-toast{font-family:var(--ui,system-ui,sans-serif);background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-left:4px solid var(--gold,#c4301a);
+  border-radius:.75rem;padding:.65rem 1rem;font-size:var(--k1);line-height:1.4;box-shadow:0 .6rem 1.8rem rgba(0,0,0,.35);
+  opacity:0;transform:translateY(.6rem);transition:opacity .3s,transform .3s}
+.pl-toast b{color:#f19a84}
+.pl-toast.is-on{opacity:1;transform:none}
+.pl-toast-taso{font-size:var(--k2);padding:.85rem 1.1rem;border-left-width:6px;background:linear-gradient(135deg,var(--ink),var(--ink))}
+.pl-toast-merkki{border-left-color:#7fc485}
+@media(max-width:600px){.pl-toastit{left:.75rem;right:.75rem;bottom:4.2rem;align-items:stretch;max-width:none}}
+@media(prefers-reduced-motion:reduce){.pl-toast{transition:none;transform:none}}
+
+/* ---------- artikkeli:lukemisen tila ---------- */
+.pl-luku{font-family:var(--ui,system-ui,sans-serif);border:1px solid var(--line,var(--rule));border-left:5px solid var(--ink);border-radius:var(--radius,12px);
+  background:var(--paper,var(--paper-3));padding:.9rem 1.1rem;margin:2rem 0;font-size:var(--k1);line-height:1.5}
+.pl-luku.is-luettu{border-left-color:var(--ok,#2e7d32);background:var(--ok-soft,var(--paper-3))}
+.pl-luku-rivi{display:flex;gap:.8rem;align-items:flex-start}
+.pl-luku-ikoni{flex-shrink:0;display:inline-grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:50%;background:var(--paper-2);color:var(--ink);font-weight:900}
+.pl-luku.is-luettu .pl-luku-ikoni{background:var(--ok,#2e7d32);color:var(--paper)}
+.pl-luku-tila{margin:0!important;font-weight:750;color:var(--ink)}
+.pl-luku-ehdot{margin:.2rem 0 0!important;color:var(--ink-2);font-size:var(--k1)}
+.pl-ehto{display:inline-block;margin-right:.8rem}
+.pl-ehto.is-ok{color:var(--ok,#2e7d32);font-weight:700}
+.pl-luku-polku p{margin:.6rem 0 0!important;font-size:var(--k1);color:var(--ink)}
+.pl-luku-polku a{font-weight:700}
+
+/* ---------- artikkelikortit ---------- */
+.pl-uutta{position:absolute;top:.7rem;right:.7rem;z-index:2;font-family:var(--ui,system-ui,sans-serif);font-size:var(--k1);font-weight:850;
+  background:var(--gold,#c4301a);color:var(--ink);border-radius:999px;padding:.22rem .6rem;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+
+/* ---------- yhteiset ---------- */
+.pl-sivu{max-width:min(100%,76rem)}
+.pl-teksti{max-width:46rem}
+.pl-pieni{font-family:var(--ui,system-ui,sans-serif);font-size:var(--k1);color:var(--ink-2);line-height:1.5;margin:.4rem 0}
+.pl-himmea{color:var(--muted)!important}
+.pl-huom{font-family:var(--ui,system-ui,sans-serif);background:var(--gold-soft,var(--paper-2));border:1px solid #d9cfbd;border-radius:.75rem;padding:.9rem 1.1rem}
+.pl-virhe{font-family:var(--ui,system-ui,sans-serif);color:#a5281b;font-weight:700;margin:.5rem 0;min-height:1px}
+.pl-ok{font-family:var(--ui,system-ui,sans-serif);color:#1d5e21;background:var(--ok-soft,var(--paper-3));border-radius:.6rem;padding:.6rem .9rem;font-weight:700}
+.pl-napit{display:flex;flex-wrap:wrap;gap:.6rem;margin:.8rem 0}
+.pl-rivi{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.pl-btn{font-family:var(--ui,system-ui,sans-serif);display:inline-flex;align-items:center;gap:.4rem;font-size:var(--k1);font-weight:750;line-height:1.2;
+  padding:.7rem 1.15rem;border-radius:999px;border:1px solid var(--rule);background:var(--paper-3);color:var(--ink);cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s}
+.pl-btn:hover{border-color:var(--ink);text-decoration:none}
+.pl-btn:focus-visible,.pl-siru:focus-visible{outline:3px solid var(--gold,#c4301a);outline-offset:2px}
+.pl-btn-ensisijainen{background:var(--gold,#c4301a);border-color:var(--gold,#c4301a);color:var(--ink)}
+.pl-btn-ensisijainen:hover{background:#a02510;border-color:#a02510}
+.pl-btn-vaara{color:#a5281b;border-color:#e3b3ab}
+.pl-btn-vaara:hover{background:var(--paper-3);border-color:#a5281b}
+.pl-btn-iso{font-size:var(--k2);padding:.85rem 1.5rem}
+.pl-kicker{font-family:var(--ui,system-ui,sans-serif);font-size:var(--k1)!important;font-weight:850;letter-spacing:0;text-transform:none;color:var(--gold-ink,#a02510);margin:0 0 .3rem!important}
+.pl-lomake label,.pl-koodi-alue label,#pl-tuo label,.h30-vapaa label{display:block;font-family:var(--ui,system-ui,sans-serif);font-weight:750;font-size:var(--k1);margin:.6rem 0 .35rem}
+.pl-lomake input[type=text],.h30-vapaa input,.pl-koodi-alue textarea,#pl-tuo textarea,.h30-kortti input[type=time]{font:inherit;font-family:var(--ui,system-ui,sans-serif);font-size:var(--k2);
+  border:1px solid var(--ink);border-radius:.6rem;padding:.6rem .75rem;background:var(--paper-3);color:var(--ink);max-width:100%}
+.pl-lomake input[type=text]{width:min(100%,22rem)}
+.pl-koodi-alue textarea,#pl-tuo textarea{width:100%;font-family:ui-monospace,Consolas,"Courier New",monospace;font-size:var(--k1);line-height:1.45;word-break:break-all;resize:vertical}
+input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold,#c4301a);outline-offset:1px}
+.pl-vahvistus{font-family:var(--ui,system-ui,sans-serif);border:1px solid #d9cfbd;background:var(--gold-soft,var(--paper-2));border-radius:.75rem;padding:.9rem 1.1rem;margin:.8rem 0}
+.pl-vahvistus p{margin:0 0 .5rem}
+.pl-vahvistus-vaara{border-color:#f5d6cb;background:var(--paper-3)}
+
+/* ---------- Seuraava tehtäväsi ---------- */
+.pl-seuraava{font-family:var(--ui,system-ui,sans-serif);display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:center;justify-content:space-between;
+  background:var(--ink);color:var(--paper);border-radius:var(--radius,12px);padding:clamp(1.1rem,2.5vw,1.8rem) clamp(1.1rem,3vw,2.2rem);margin:2rem 0;
+  border-left:6px solid var(--gold,#c4301a)}
+.pl-seuraava .pl-kicker{color:#f19a84}
+.pl-seuraava h2{font-size:var(--k3);font-weight:850;line-height:1.25;margin:.1rem 0 .4rem;color:var(--paper);border:0;padding:0}
+.pl-seuraava p{margin:0;color:var(--on-ink-2);line-height:1.5}
+.pl-seuraava-teksti{flex:1 1 26rem}
+.pl-seuraava-toimi{flex:0 1 auto;display:flex;flex-direction:column;align-items:flex-start;gap:.5rem}
+.pl-seuraava .pl-pieni{color:var(--muted)}
+#pl-seuraava-etusivu .pl-seuraava{margin:2rem 0 0}
+
+/* ---------- avainkortti ---------- */
+.pl-avain-ruudukko{display:grid;gap:clamp(1.2rem,3vw,2.5rem);grid-template-columns:1fr;align-items:start}
+@media(min-width:1000px){.pl-avain-ruudukko{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.pl-osio{margin:0 0 2rem}
+.pl-osio > h2{font-family:var(--ui,system-ui,sans-serif);font-weight:850;font-size:var(--k3);margin:0 0 .5rem}
+.pl-osio > p{font-family:var(--ui,system-ui,sans-serif);color:var(--ink);line-height:1.6;margin:0 0 .6rem}
+.pl-kortti{font-family:var(--ui,system-ui,sans-serif);color:var(--paper);background:radial-gradient(60rem 18rem at 0% -20%,#2a2010 0%,var(--ink) 65%);border-radius:1.1rem;
+  padding:clamp(1.2rem,3vw,2rem);box-shadow:0 1.2rem 2.5rem -1.2rem rgba(0,0,0,.55);border-top:.4rem solid var(--gold,#c4301a)}
+.pl-kortti-yla{display:flex;justify-content:space-between;gap:1rem;font-size:var(--k1);font-weight:850;letter-spacing:0;color:#f19a84}
+.pl-kortti-nimi{font-size:var(--k4);font-weight:900;color:var(--paper);margin:.7rem 0 .2rem;line-height:1.15;word-break:break-word}
+.pl-kortti-taso{margin:0 0 1rem;color:var(--on-ink-2);line-height:1.5}
+.pl-kortti-taso b{color:#f19a84;font-size:var(--k2)}
+.pl-xp-palkki{height:.8rem;border-radius:999px;background:var(--ink);overflow:hidden}
+.pl-xp-palkki i{display:block;height:100%;background:linear-gradient(90deg,#c4301a,#f19a84);border-radius:inherit}
+.pl-xp-teksti{margin:.45rem 0 1.1rem;color:var(--on-ink-2);font-size:var(--k1)}
+.pl-xp-teksti b{color:var(--paper)}
+.pl-tilastot{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.2rem,1fr));gap:.6rem;margin:0 0 1rem}
+.pl-tilastot div{background:color-mix(in srgb,var(--paper) 5%,transparent);border:1px solid color-mix(in srgb,var(--paper) 8%,transparent);border-radius:.7rem;padding:.6rem .75rem}
+.pl-tilastot dt{font-size:var(--k1);font-weight:800;letter-spacing:0;text-transform:none;color:var(--muted)}
+.pl-tilastot dd{margin:.15rem 0 0;font-size:var(--k3);font-weight:850;color:var(--paper)}
+.pl-kortti-rivi{margin:.4rem 0 0;font-size:var(--k1);color:var(--on-ink-2);line-height:1.5}
+.pl-kortti a{color:#f19a84;font-weight:700}
+.pl-merkit{list-style:none;margin:.6rem 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(11.5rem,1fr));gap:.7rem}
+.pl-merkki{font-family:var(--ui,system-ui,sans-serif);display:flex;flex-direction:column;gap:.2rem;border:1px solid var(--line,var(--rule));border-radius:.8rem;padding:.8rem .9rem;background:var(--paper-3);line-height:1.35}
+.pl-merkki-ikoni{font-size:var(--k4);line-height:1}
+.pl-merkki-nimi{font-weight:850;font-size:var(--k1);color:var(--ink)}
+.pl-merkki-miten{font-size:var(--k1);color:var(--ink-2)}
+.pl-merkki-tila{font-size:var(--k1);font-weight:800;margin-top:auto;padding-top:.3rem}
+.pl-merkki.is-ok{border-color:#e0c98e;background:linear-gradient(180deg,var(--paper-3),var(--paper-3));box-shadow:0 .3rem 1rem -.6rem rgba(138,98,18,.45)}
+.pl-merkki.is-ok .pl-merkki-tila{color:var(--ok,#2e7d32)}
+.pl-merkki.is-lukittu{background:var(--paper-3)}
+.pl-merkki.is-lukittu .pl-merkki-ikoni{filter:grayscale(1);opacity:.45}
+.pl-merkki.is-lukittu .pl-merkki-tila{color:var(--ink-2)}
+
+/* ---------- 30 päivän haaste ---------- */
+@keyframes pl-nousu{from{transform:translateY(1rem) scale(.8);opacity:0}to{transform:none;opacity:1}}
+/* Kapea näyttö: siru tiivistyy, artikkelisivulla siru väistää lukuaikamerkkiä (linkki avainkorttiin on lukemisen tila -laatikossa) */
+@media(max-width:480px){
+  .pl-siru{margin-left:.3rem;border-color:transparent;padding:0}
+  .pl-siru-putki{display:none}
+  .sp-remaining ~ .pl-siru{display:none}
+}
+.pl-luku-kortti{margin:.5rem 0 0!important;font-size:var(--k1)}
+.pl-sivu .sivu-ingressi{max-width:46rem}
+
+.vaihe-naet{grid-column:1/-1!important;margin:1rem 0!important;line-height:1.5}
+.pl-luku-taso{flex:1 1 100%}
+.pl-luku-taso p{margin:.2rem 0!important;font-size:var(--k1);color:var(--ink)}
+.pl-luku-taso p span{color:var(--ink-2)}
+
+.pl-kyvyt{list-style:none;margin:1rem 0;padding:0;display:grid;gap:.35rem}
+.pl-kyvyt a{display:grid;grid-template-columns:8.2rem 1fr 3.6rem;gap:.8rem;align-items:center;min-height:2.75rem;color:var(--ink);text-decoration:none;font-family:var(--ui,system-ui,sans-serif)}
+.pl-kyvyt a:hover .pl-kyky-nimi{text-decoration:underline}
+.pl-kyky-nimi{font-weight:800}
+.pl-kyky-palkki{height:.7rem;border-radius:999px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
+.pl-kyky-palkki i{display:block;height:100%;background:#c4301a;border-radius:inherit}
+.pl-kyky-luku{text-align:right;font-size:var(--k1);font-variant-numeric:tabular-nums}
+.pl-ryhma{margin:1.6rem 0 .6rem;font-size:var(--k2)}
+.pl-merkki-mita{font-size:var(--k1);line-height:1.45}
+.pl-osio>p a{text-decoration:underline;text-underline-offset:.15em}
+
+/* ---------- matka kuluttajasta tuottajaksi ---------- */
+.pl-matka{position:fixed;left:0;right:0;bottom:0;z-index:1500;display:block;background:#16181c;color:#fff;font-family:var(--f-d);padding:.4rem 1rem calc(.4rem + env(safe-area-inset-bottom));text-decoration:none!important}
+.pl-matka[hidden]{display:none}.pl-matka:focus-visible{outline:3px solid #fff;outline-offset:-5px}
+.pl-matka-in{display:block;max-width:900px;margin:0 auto}.pl-matka svg{display:block;width:100%}
+.pl-matka-t{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;margin:.2rem 0 0;font-size:var(--k1);line-height:1.3}
+.pl-matka .pl-matka-t{color:#fff}.pl-matka .pl-matka-t b{color:#d5d9de}.pl-matka .pl-matka-t .pl-tuottaja{color:#6fdc94}.pl-matka-n{font-weight:700}
+body.pl-palkilla{padding-bottom:99px}
+body.pl-palkilla .pl-toastit,body.pl-palkilla .sp-toast{bottom:111px}
+@media print{.pl-matka{display:none}body.pl-palkilla{padding-bottom:0}}
+.pl-matka-ots{font-family:var(--f-d);font-size:var(--k3);font-weight:750;line-height:1.2;margin:0 0 .6rem;color:var(--ink)}
+.pl-ratakortti{background:#fff;border:1px solid #c9ced4;padding:1rem 1.1rem}.pl-ratakortti svg{display:block;width:100%}.pl-ratakortti .pl-tuottaja{color:#1b6b36}.pl-ratakortti .pl-matka-t{font-size:var(--k2);margin-top:.5rem}
+.pl-kortti-alla{margin:.7rem 0 0}
+.pl-avain{max-width:1040px!important}
+/* kyvyt ja teot */
+.pl-kykylista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr));gap:.8rem;align-items:start;margin-top:1rem}
+.pl-kykykortti{background:#fff;border:1px solid #c9ced4;padding:0 1.1rem;scroll-margin-top:90px}.pl-kykykortti[open]{padding-bottom:.9rem}
+.pl-kykykortti summary{display:block;list-style:none;cursor:pointer;padding:.85rem 0}.pl-kykykortti summary::-webkit-details-marker{display:none}
+.pl-kykykortti summary b{display:block;font-size:var(--k2)}.pl-kykykortti summary b::after{content:"+";float:right}.pl-kykykortti[open] summary b::after{content:"\2212"}
+.pl-kaksi{display:grid;gap:4px;margin:.5rem 0}.pl-kaksi i{display:block;height:7px;min-width:2px;transition:width .6s;box-shadow:none}.pl-kaksi .lu{background:#8a9199}.pl-kaksi .te{background:#1b7a3d}
+.pl-kyky-luvut{display:flex;justify-content:space-between;gap:.6rem;font-size:var(--k1);color:#3b4048}.pl-kyky-luvut span:last-child{color:#1b6b36;font-weight:700}
+.pl-teko{display:flex;gap:.75rem;align-items:flex-start;padding:.65rem 0;border-top:1px solid #dfe2e6;line-height:1.4;cursor:pointer;min-height:44px;box-sizing:border-box}
+.pl-teko input{flex:none;width:1.5rem!important;height:1.5rem!important;margin:0;accent-color:#1b7a3d;cursor:pointer}.pl-teko.is-tehty{color:#1b6b36;font-weight:650}
+.pl-teko input:focus-visible,.pl-kykykortti summary:focus-visible,.pl-avattavat summary:focus-visible{outline:3px solid #1565c0;outline-offset:2px}
+.pl-luku-teko{flex:1 1 100%}.pl-luku-teko:empty{display:none}.pl-luku-teko .pl-teko{background:#fff;border:1px solid #c9ced4;padding:.75rem .9rem;margin-top:.5rem}.pl-teko-ots{font-weight:750;margin:.3rem 0 0!important;color:var(--ink)}
+.pl-vihkotaulu{border-collapse:collapse;width:100%;max-width:44rem;margin:0 0 1rem;background:#fff;border:1px solid #b9cbde}.pl-vihkotaulu th{width:8.5rem;text-align:left;font-weight:750;vertical-align:top}.pl-vihkotaulu :is(th,td){padding:.55rem .8rem;line-height:1.4;border-bottom:1px solid #dbe6f1}
+.pl-tehdyt{list-style:none;margin:0;padding:0}.pl-tehdyt li{display:flex;gap:1rem;padding:.6rem 0;border-top:1px solid #dfe2e6;line-height:1.4}.pl-tehdyt time{flex:none;width:6.2rem;color:#3b4048}
+.pl-avattavat{margin:2.4rem 0 1rem;border-top:1px solid #c9ced4}.pl-avattavat>details{border-bottom:1px solid #c9ced4}.pl-avattavat>details[open]{padding-bottom:1.3rem}.pl-avattavat>details>summary{cursor:pointer;font-weight:750;font-size:var(--k2);padding:.85rem 0;min-height:48px;box-sizing:border-box}.pl-avattavat>details>summary span{color:#3b4048;font-weight:650;margin-left:.3rem}
+/* ruutuvihon merkinnät artikkelissa */
+.vihko{margin:2rem 0;border:1px solid #9fb6cf;background:#fff;padding:1.1rem 1.2rem 1.2rem;font-family:var(--f-d);color:#16181c}.article-body .vihko>p{margin:0 0 .8rem;max-width:none;font-size:var(--k2);line-height:1.5;font-family:var(--f-d)}.article-body .vihko .v-o{font-size:var(--k1);font-weight:700;color:#1f4e86;margin:0 0 .2rem}.article-body .vihko .v-k{font-size:var(--k3);font-weight:750;line-height:1.3;margin:0 0 .45rem}.article-body .vihko .v-l{margin:.9rem 0 0}
+.v-p{background-color:#fff;background-image:linear-gradient(#dbe6f1 1px,transparent 1px),linear-gradient(90deg,#dbe6f1 1px,transparent 1px);background-size:18px 18px;border:1px solid #b9cbde;padding:.6rem .8rem;overflow-x:auto}.article-body .v-p p{margin:0!important;font-size:var(--k2);line-height:1.75;font-family:var(--f-d);color:#1c3f77}.article-body .v-p table{border-collapse:collapse;width:100%;margin:0;background:none!important;border:0!important;min-width:0;display:table}.article-body .v-p :is(th,td){background:none!important;border:0!important;border-bottom:1px solid #7f9dbf!important;border-right:1px solid #7f9dbf!important;padding:.45rem .55rem!important;text-align:left;color:#1c3f77!important;font-family:var(--f-d);line-height:1.3;text-transform:none;letter-spacing:0;font-size:var(--k1)!important;vertical-align:top}.article-body .v-p th{font-weight:750;color:#16181c!important}.article-body .v-p :is(th,td):last-child{border-right:0!important}
+/* kysymys tekstin sisällä */
+.article-body .tarkista.kys{background:none!important;border:0!important;padding:0!important;margin:1.4rem 0!important}.article-body .tarkista.kys .mc{border-left:5px solid #1565c0!important;margin:0}
+.pl-toinen{display:inline-flex;align-items:center;min-height:44px;font-weight:750}
+.pl-avain,.pl-avain :is(p,li,td,th,summary,label){font-family:var(--f-d)}.pl-avain .pl-kertaus{max-width:none;margin-left:0;margin-right:0}
+#vihko{margin:1.4rem 0 .5rem}
+@media(max-width:600px){.vihko{padding:1rem .8rem}.v-p{padding:.5rem .35rem}.article-body .v-p :is(th,td){font-size:var(--k1)!important;padding:.4rem .3rem!important}}
+
+/* 30 päivän haaste Aloita-sivulla ja haastesivun säännöt */
+.aloita-haaste{border:1px solid var(--rule);border-top:4px solid #c4301a;background:#fff;padding:clamp(1.2rem,3vw,2rem);margin:2rem 0}
+.aloita-haaste h2{margin:0 0 .7rem;font-size:var(--k4);line-height:1.15}
+.aloita-haaste p{margin:0 0 1rem;max-width:46rem}
+.ah-saannot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem 2.4rem;margin:1.2rem 0}
+.ah-saannot h3{margin:0 0 .5rem;font-size:var(--k2)}
+.ah-saannot ul{margin:0;padding-left:1.2rem}.ah-saannot li{margin:.35rem 0;line-height:1.45}
+.aloita-haaste .ah-napit{margin:1.4rem 0 .9rem}.aloita-haaste .ah-huom{font-size:var(--k1);margin:0;color:var(--ink-2)}
+/* Tuottaja- ja Omistaja-sana hahmon alla */
+.pl-matka-t{position:relative}.pl-matka-t .pl-tuottaja,.pl-matka-t .pl-omistaja{position:absolute;top:0;transform:translateX(-50%)}
+.pl-matka-t .pl-matka-n{position:absolute;top:0;left:41%;transform:translateX(-50%);white-space:nowrap}
+.pl-matka .pl-matka-t .pl-omistaja{color:#8cc4fb}.pl-ratakortti .pl-omistaja{color:#1565c0}
+@media(max-width:480px){.pl-matka-t{font-size:var(--k1)!important}}
+
+/* Kurssi ja haaste (haaste.html) */
+.ek-napit{display:flex;flex-wrap:wrap;gap:.8rem 1.4rem;align-items:center;margin:1.4rem 0 0}.ek-toinen{font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:#c4301a;text-underline-offset:.25em;padding:.5rem 0}
+.ek-osio{margin:clamp(2.2rem,5vw,3.6rem) 0}.ek-osio>h2{font-size:var(--k4);line-height:1.15;margin:0 0 .6rem}
+.ek-johd{max-width:46rem;margin:0 0 1.4rem}.ek-huom{font-size:var(--k1);color:var(--ink-2);max-width:46rem;margin:1rem 0 0}
+.ek-tiivis{background:#fff;border:1px solid var(--rule);border-top:4px solid #c4301a;padding:.4rem clamp(1.1rem,3vw,1.8rem);max-width:none!important}
+.ek-saannot,.ek-sisalto{border:1px solid var(--rule);background:#fff;margin:1rem 0}.ek-saannot>summary,.ek-sisalto>summary{cursor:pointer;font-weight:700;padding:.9rem 1.1rem;font-family:var(--ui,system-ui,sans-serif)}.ek-saannot>section{padding:0 1.1rem 1rem}
+.ek-alueet{display:grid;gap:1.6rem}
+.ek-alue{background:#fff;border:1px solid var(--rule);border-top:4px solid var(--ydin,#1f7a4a);padding:clamp(1.1rem,3vw,2rem);scroll-margin-top:5rem}
+.ek-alue-ots{display:flex;gap:1rem;align-items:flex-start}.ek-nro{flex:none;width:2.6rem;height:2.6rem;display:grid;place-items:center;background:var(--ydin,#1f7a4a);color:#fff;font:800 var(--k3)/1 var(--ui,system-ui,sans-serif)}
+.ek-alue h3{margin:0;font-size:var(--k4);line-height:1.2}.ek-luvut{margin:.3rem 0 0;font:600 var(--k1)/1.45 var(--ui,system-ui,sans-serif);color:var(--ink-2)}
+.ek-alue-in,.ek-sisalto-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.4rem 2.6rem;margin-top:1rem}.ek-sisalto-in{padding:0 1.1rem 1rem;margin:0}
+.ek-alue h4{margin:.8rem 0 .4rem;font:700 var(--k2)/1.3 var(--ui,system-ui,sans-serif)}
+.ek-opit,.ek-teot{list-style:none;margin:0;padding:0}.ek-opit li,.ek-teot li{position:relative;padding:.3rem 0 .3rem 1.6rem;line-height:1.5}.ek-opit li::before{content:"✓";position:absolute;left:0;color:var(--ydin,#1f7a4a);font-weight:800}.ek-teot li::before{content:"";position:absolute;left:0;top:.72rem;width:.85rem;height:.85rem;border:2px solid var(--ink);box-sizing:border-box}
+.ek-mukana,.ek-myydaan{margin:0 0 .8rem;line-height:1.5}.ek-myydaan{font-size:var(--k1);color:var(--ink-2)}
+.ek-saat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1.4rem 2.4rem;margin-top:1.4rem}.ek-saat>div{border-top:2px solid var(--ink);padding-top:.8rem}.ek-saat b{font:800 var(--k2)/1.3 var(--ui,system-ui,sans-serif)}.ek-saat p{margin:.3rem 0 0;line-height:1.5}
+.ek-hinnat{width:100%;max-width:52rem;border-collapse:collapse;background:#fff;border:1px solid var(--rule)}.ek-hinnat th,.ek-hinnat td{text-align:left;padding:.8rem 1rem;border-bottom:1px solid var(--rule);line-height:1.45}.ek-hinnat td:last-child,.ek-hinnat th:last-child{white-space:nowrap;text-align:right;font-weight:700}.ek-oma td{background:#e9f5ee;font-weight:700}
+.pl-seuraava-toimi button.btn-primary{border:0;cursor:pointer;font:inherit;font-weight:700;width:100%;text-align:center}
+.pl-vaihda{background:none;border:0;padding:.4rem 0;text-align:left;font:600 var(--k1)/1.4 var(--ui,system-ui,sans-serif);color:var(--ink-2);text-decoration:underline;text-underline-offset:.2em;cursor:pointer}.pl-vaihda:hover{color:#a02510}
+.ek-mukana a,.ek-huom a,.ek-saat a,.ek-hinnat a{color:var(--ink);text-decoration:underline;text-decoration-color:#c4301a;text-underline-offset:.2em}.ek-mukana a:hover,.ek-huom a:hover,.ek-saat a:hover,.ek-hinnat a:hover{color:#a02510}
+.ek-alue-teksti{margin:1rem 0 0;max-width:52rem;line-height:1.55}.ek-alue .polku-aloita{margin-top:1rem}.ek-alue-ots{scroll-margin-top:6rem}.ek-sisalto{scroll-margin-top:6rem}.ek-sisalto>p,.ek-sisalto>.polku-lista{margin:0 1.1rem 1rem}
